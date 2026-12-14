@@ -6,6 +6,7 @@ import com.peackro.platform.deal.domain.Stages;
 import com.peackro.platform.deal.dto.AddNoteRequest;
 import com.peackro.platform.deal.dto.CreateDealRequest;
 import com.peackro.platform.deal.dto.DealResponse;
+import com.peackro.platform.deal.dto.FollowUpResponse;
 import com.peackro.platform.deal.dto.InsightResponse;
 import com.peackro.platform.deal.dto.KpiResponse;
 import com.peackro.platform.deal.dto.MetaResponse;
@@ -96,6 +97,26 @@ public class DealService {
         return DealResponse.from(d, today());
     }
 
+    /** 재연락 필요 딜: 진행 중이면서 15일 이상 무연락, 무연락 기간이 긴 순. */
+    @Transactional(readOnly = true)
+    public FollowUpResponse followUps() {
+        LocalDate today = today();
+        List<DealResponse> deals = dealRepository.findAllWithLogs().stream()
+                .filter(d -> d.needsFollowUp(today))
+                .sorted(Comparator.comparingLong((Deal d) -> d.daysSinceLastContact(today)).reversed())
+                .map(d -> DealResponse.from(d, today))
+                .toList();
+        return new FollowUpResponse(Stages.FOLLOW_UP_DAYS, deals.size(), deals);
+    }
+
+    /** 재연락 완료 기록. */
+    public DealResponse markContacted(String id) {
+        Deal d = find(id);
+        historyService.record(d.getCompany() + " 재연락");
+        d.markContacted(today());
+        return DealResponse.from(d, today());
+    }
+
     public void delete(String id) {
         Deal d = find(id);
         historyService.record(d.getCompany() + " 삭제");
@@ -125,14 +146,15 @@ public class DealService {
         long pipeline = open.stream().mapToLong(Deal::getAmount).sum();
         double weighted = open.stream().mapToDouble(d -> d.getAmount() * Stages.of(d.getStage()).p() / 100.0).sum();
         long risk = open.stream().filter(d -> d.isRisky(today)).count();
+        long followUp = open.stream().filter(d -> d.needsFollowUp(today)).count();
         return new KpiResponse(pipeline, open.size(), Math.round(weighted),
-                won.stream().mapToLong(Deal::getAmount).sum(), won.size(), risk);
+                won.stream().mapToLong(Deal::getAmount).sum(), won.size(), risk, followUp);
     }
 
     @Transactional(readOnly = true)
     public MetaResponse meta() {
         List<String> industries = dealRepository.findAll().stream().map(Deal::getIndustry).distinct().sorted().toList();
-        return new MetaResponse(Stages.ALL, Stages.WON, Stages.OWNERS, industries);
+        return new MetaResponse(Stages.ALL, Stages.WON, Stages.FOLLOW_UP_DAYS, Stages.OWNERS, industries);
     }
 
     private Deal find(String id) {

@@ -127,7 +127,8 @@ class DealApiTest {
                 .andExpect(jsonPath("$.openCount").value(16))
                 .andExpect(jsonPath("$.wonCount").value(2))
                 .andExpect(jsonPath("$.wonAmount").value(215))
-                .andExpect(jsonPath("$.riskCount").value(4));
+                .andExpect(jsonPath("$.riskCount").value(4))
+                .andExpect(jsonPath("$.followUpCount").value(4));
         mvc.perform(get("/api/deals/d4/insights"))
                 .andExpect(jsonPath("$.signals[0].tone").value("bad"))
                 .andExpect(jsonPath("$.signals[0].text").value("18일 동안 연락 없음"))
@@ -135,6 +136,43 @@ class DealApiTest {
         mvc.perform(get("/api/meta"))
                 .andExpect(jsonPath("$.stages", hasSize(5)))
                 .andExpect(jsonPath("$.wonStage").value(4))
+                .andExpect(jsonPath("$.followUpDays").value(15))
                 .andExpect(jsonPath("$.owners", hasSize(4)));
+    }
+
+    @Test
+    void listsFollowUpsByDaysWithoutContactDesc() throws Exception {
+        mvc.perform(get("/api/deals/follow-ups"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.thresholdDays").value(15))
+                .andExpect(jsonPath("$.count").value(4))
+                .andExpect(jsonPath("$.deals[0].co").value("초록농산"))
+                .andExpect(jsonPath("$.deals[0].last").value(27))
+                .andExpect(jsonPath("$.deals[1].co").value("세움건설"))
+                .andExpect(jsonPath("$.deals[2].co").value("푸른에너지"))
+                .andExpect(jsonPath("$.deals[3].co").value("솔빛화학"))
+                .andExpect(jsonPath("$.deals[3].last").value(15));
+    }
+
+    @Test
+    void markContactedResetsDaysKeepsMemoAndCanBeUndone() throws Exception {
+        mvc.perform(post("/api/deals/d12/contacted"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.last").value(0))
+                .andExpect(jsonPath("$.memo").value("첫 연락 후 무응답"))
+                .andExpect(jsonPath("$.log[1].t").value("재연락 완료"));
+        mvc.perform(get("/api/deals/follow-ups")).andExpect(jsonPath("$.count").value(3));
+        mvc.perform(get("/api/kpis")).andExpect(jsonPath("$.followUpCount").value(3));
+
+        mvc.perform(post("/api/history/undo")).andExpect(jsonPath("$.label").value("초록농산 재연락"));
+        mvc.perform(get("/api/deals/d12")).andExpect(jsonPath("$.last").value(27));
+        mvc.perform(get("/api/deals/follow-ups")).andExpect(jsonPath("$.count").value(4));
+    }
+
+    @Test
+    void movingStageCountsAsContactAndUnknownDealIs404() throws Exception {
+        mvc.perform(patch("/api/deals/d12/stage").contentType(MediaType.APPLICATION_JSON).content("{\"st\":4}"));
+        mvc.perform(get("/api/deals/follow-ups")).andExpect(jsonPath("$.count").value(3));
+        mvc.perform(post("/api/deals/nope/contacted")).andExpect(status().isNotFound());
     }
 }

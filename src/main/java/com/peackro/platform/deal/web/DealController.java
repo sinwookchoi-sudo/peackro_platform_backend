@@ -3,6 +3,7 @@ package com.peackro.platform.deal.web;
 import com.peackro.platform.deal.dto.AddNoteRequest;
 import com.peackro.platform.deal.dto.CreateDealRequest;
 import com.peackro.platform.deal.dto.DealResponse;
+import com.peackro.platform.deal.dto.FollowUpResponse;
 import com.peackro.platform.deal.dto.InsightResponse;
 import com.peackro.platform.deal.dto.MoveStageRequest;
 import com.peackro.platform.deal.service.DealService;
@@ -45,6 +46,12 @@ public class DealController {
         return dealService.list(q, st, ow, sort, dir);
     }
 
+    @Operation(summary = "재연락 필요 딜", description = "진행 중이면서 15일 이상 연락하지 않은 딜. 무연락 기간이 긴 순.")
+    @GetMapping("/follow-ups")
+    public FollowUpResponse followUps() {
+        return dealService.followUps();
+    }
+
     @Operation(summary = "딜 상세")
     @GetMapping("/{id}")
     public DealResponse get(@PathVariable String id) {
@@ -74,6 +81,12 @@ public class DealController {
     @PostMapping("/{id}/notes")
     public DealResponse addNote(@PathVariable String id, @Valid @RequestBody AddNoteRequest req) {
         return dealService.addNote(id, req);
+    }
+
+    @Operation(summary = "재연락 완료 기록", description = "연락일을 오늘로 갱신하고 활동 기록에 '재연락 완료'를 남긴다.")
+    @PostMapping("/{id}/contacted")
+    public DealResponse markContacted(@PathVariable String id) {
+        return dealService.markContacted(id);
     }
 
     @Operation(summary = "딜 삭제")
