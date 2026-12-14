@@ -1,0 +1,13 @@
+# 실행: SPRING_PROFILES_ACTIVE=postgres DB_URL=... DB_USERNAME=... DB_PASSWORD=... ./gradlew bootRun
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/peackro}
+    username: ${DB_USERNAME:peackro}
+    password: ${DB_PASSWORD:peackro}
+  h2:
+    console:
+      enabled: false
+
+app:
+  cors-origins: ${CORS_ORIGINS:http://localhost:5173}
+  seed-on-startup: ${SEED_ON_STARTUP:false}
