@@ -76,6 +76,33 @@ DB 위치를 바꾸려면 환경변수 `H2_DB_PATH`를 지정합니다. 처음 �
 - 재연락 필요 딜: 진행 중이면서 15일 이상 무연락. 재연락 완료 시 최근 메모는 유지
 - 되돌리기: 변경 직전 전체 딜 목록을 스냅샷으로 저장 (최대 30개), 복원 시 ID 유지
 
+## 메타마스크 지갑 로그인
+
+비밀번호 대신 메타마스크 지갑 서명(Sign-In with Ethereum, EIP-4361)으로 로그인합니다. 네트워크는 **Sepolia 테스트넷**입니다.
+
+1. `POST /api/auth/challenge` `{address, origin}` → 서버가 nonce 를 넣은 로그인 메시지를 만든다 (10분, 한 번만 사용)
+2. 프론트엔드가 메타마스크 `personal_sign` 으로 메시지에 서명
+3. `POST /api/auth/verify` `{message, signature}` → 서명에서 복원한 주소가 맞으면 세션 토큰 발급 (7일)
+4. 이후 API 호출에 `Authorization: Bearer {token}`. `app.wallet.auth-required=true`(기본)이면 토큰 없이 `/api/**` 호출 시 401
+
+| Method | Path | 설명 |
+|---|---|---|
+| GET | `/api/auth/config` | 로그인 필요 여부, 체인(Sepolia, 11155111), 토큰 이름(SALT)·주소 |
+| POST | `/api/auth/challenge` | 로그인 메시지 요청 |
+| POST | `/api/auth/verify` | 서명 확인 후 세션 토큰 발급 |
+| GET | `/api/auth/me` | 로그인한 지갑 주소 |
+| POST | `/api/auth/logout` | 로그아웃 (토큰 폐기) |
+
+| 설정 | 기본값 | 설명 |
+|---|---|---|
+| `app.wallet.auth-required` | `true` | `/api/**` 로그인 필요 여부 |
+| `app.wallet.chain-id` | `11155111` | Sepolia 테스트넷 |
+| `app.wallet.token-symbol` | `SALT` | 헤더에 잔액을 보여줄 토큰 이름 |
+| `app.wallet.token-address` | 환경변수 `SALT_TOKEN_ADDRESS` | SALT(ERC-20) 컨트랙트 주소. 비우면 잔액 미표시 |
+
+로그인 화면의 origin 은 `app.cors-origins` 에 있어야 합니다 (기본 `http://localhost:5173`).
+세션 토큰은 DB에 SHA-256 해시로만 저장합니다.
+
 ## 새 리드 추천 (DART)
 
 [OpenDART](https://opendart.fss.or.kr) 공시로 매일 5개 기업을 새 리드로 추천합니다.

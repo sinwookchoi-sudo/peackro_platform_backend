@@ -1,5 +1,6 @@
 package com.peackro.platform.common;
 
+import com.peackro.platform.auth.UnauthorizedException;
 import com.peackro.platform.lead.dart.DartApiException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -27,6 +28,11 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> badRequest(Exception e) {
         String msg = e instanceof IllegalArgumentException ? e.getMessage() : "요청 형식이 올바르지 않습니다.";
         return build(HttpStatus.BAD_REQUEST, msg);
+    }
+
+    @ExceptionHandler(UnauthorizedException.class)
+    public ResponseEntity<ErrorResponse> unauthorized(UnauthorizedException e) {
+        return build(HttpStatus.UNAUTHORIZED, e.getMessage());
     }
 
     @ExceptionHandler(DartApiException.class)

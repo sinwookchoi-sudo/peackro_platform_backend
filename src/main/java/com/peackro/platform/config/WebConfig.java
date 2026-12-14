@@ -1,9 +1,12 @@
 package com.peackro.platform.config;
 
+import com.peackro.platform.auth.AuthInterceptor;
 import java.time.Clock;
 import java.time.ZoneId;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
@@ -11,9 +14,18 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 public class WebConfig implements WebMvcConfigurer {
 
     private final AppProperties props;
+    private final AuthInterceptor authInterceptor;
 
-    public WebConfig(AppProperties props) {
+    public WebConfig(AppProperties props, @Lazy AuthInterceptor authInterceptor) {
         this.props = props;
+        this.authInterceptor = authInterceptor;
+    }
+
+    @Override
+    public void addInterceptors(InterceptorRegistry registry) {
+        registry.addInterceptor(authInterceptor)
+                .addPathPatterns("/api/**")
+                .excludePathPatterns("/api/auth/config", "/api/auth/challenge", "/api/auth/verify");
     }
 
     @Bean
