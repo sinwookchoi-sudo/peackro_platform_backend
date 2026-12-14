@@ -23,6 +23,28 @@ PostgreSQL 사용 시:
 SPRING_PROFILES_ACTIVE=postgres DB_URL=jdbc:postgresql://localhost:5432/peackro DB_USERNAME=peackro DB_PASSWORD=secret ./gradlew bootRun
 ```
 
+## 외부 Tomcat 배포 (WAR)
+
+Spring Boot 3.5는 Jakarta EE 10 기반이라 **Tomcat 10.1 이상**이 필요합니다 (Tomcat 9 이하는 동작하지 않음). Tomcat을 실행하는 JDK는 21 이상이어야 합니다.
+
+```bash
+./gradlew bootWar
+```
+
+1. `build/libs/peackro-platform-backend.war`를 Tomcat의 `webapps/`에 복사합니다.
+2. Tomcat을 시작하면 `http://localhost:8080/peackro-platform-backend/api/...`로 접근할 수 있습니다.
+   루트(`/api/...`)로 서비스하려면 파일 이름을 `ROOT.war`로 바꿔 복사합니다.
+3. PostgreSQL 등 설정은 Tomcat의 `bin/setenv.sh`(Windows는 `setenv.bat`)에 환경변수로 넣습니다.
+
+```bash
+export SPRING_PROFILES_ACTIVE=postgres
+export DB_URL=jdbc:postgresql://localhost:5432/peackro
+export DB_USERNAME=peackro
+export DB_PASSWORD=secret
+```
+
+같은 WAR 파일은 `java -jar build/libs/peackro-platform-backend.war`로 내장 Tomcat에서도 실행됩니다.
+
 ## 설정 (`application.yml`)
 
 | 키 | 기본값 | 설명 |
