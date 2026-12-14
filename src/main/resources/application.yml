@@ -34,6 +34,17 @@ app:
     - http://127.0.0.1:5173
   seed-on-startup: true
   history-limit: 30
+  wallet:
+    # 메타마스크 지갑 로그인. true 면 /api 호출에 로그인이 필요하다.
+    auth-required: true
+    # Sepolia 테스트넷
+    chain-id: 11155111
+    chain-name: Sepolia
+    # 헤더에 잔액을 보여줄 토큰. 컨트랙트 주소(SALT_TOKEN_ADDRESS)가 없으면 잔액은 표시하지 않는다.
+    token-symbol: SALT
+    token-address: ${SALT_TOKEN_ADDRESS:}
+    session-hours: 168
+    challenge-minutes: 10
   dart:
     # OpenDART 인증키 (https://opendart.fss.or.kr → 인증키 신청). 환경변수 DART_API_KEY 로 넣는다.
     api-key: ${DART_API_KEY:}
