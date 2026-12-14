@@ -31,6 +31,10 @@ SPRING_PROFILES_ACTIVE=postgres DB_URL=jdbc:postgresql://localhost:5432/peackro 
 | `app.seed-on-startup` | `true` | DB가 비어 있으면 샘플 딜 등록 |
 | `app.history-limit` | `30` | 되돌리기 기록 최대 개수 |
 | `app.timezone` | `Asia/Seoul` | "N일 전 연락" 계산 기준 시간대 |
+| `app.dart.api-key` | 환경변수 `DART_API_KEY` | OpenDART 인증키 (새 리드 추천용) |
+| `app.dart.daily-count` | `5` | 하루 추천 리드 수 |
+| `app.dart.lookback-days` | `7` | 추천 후보로 볼 최근 공시 기간 |
+| `app.dart.prefetch-cron` | `0 40 7 * * MON-FRI` | 오늘의 추천을 미리 만들어 둘 시각 |
 
 ## API
 
@@ -55,6 +59,10 @@ SPRING_PROFILES_ACTIVE=postgres DB_URL=jdbc:postgresql://localhost:5432/peackro 
 | GET | `/api/history` | 되돌리기 기록 `{canUndo, entries}` | `canUndo` |
 | POST | `/api/history/undo` | 마지막 변경 되돌리기 → `{label, canUndo, deals}`, 기록 없으면 409 | `undo()` |
 
+| GET | `/api/lead-recommendations/today` | 오늘의 추천 리드 5개 `{date, configured, message, items}` | 새 리드 추천받기 |
+| POST | `/api/lead-recommendations/{id}/accept` | 추천을 리드로 추가 `{ow, v?, st?}` → 201 + 딜 | 리드로 추가 |
+| POST | `/api/lead-recommendations/{id}/dismiss` | 추천 제외 | 제외 |
+
 비즈니스 규칙은 프론트엔드와 같습니다.
 
 - 단계 이동·메모 시 마지막 연락일을 오늘로 갱신, 단계 변경은 활동 기록에 `단계 변경: {단계}`로 남김
@@ -63,6 +71,28 @@ SPRING_PROFILES_ACTIVE=postgres DB_URL=jdbc:postgresql://localhost:5432/peackro 
 - 주의 필요 딜: 진행 중이면서 14일 이상 무연락 또는 건강도 45 미만
 - 재연락 필요 딜: 진행 중이면서 15일 이상 무연락. 재연락 완료 시 최근 메모는 유지
 - 되돌리기: 변경 직전 전체 딜 목록을 스냅샷으로 저장 (최대 30개), 복원 시 ID 유지
+
+## 새 리드 추천 (DART)
+
+[OpenDART](https://opendart.fss.or.kr) 공시로 매일 5개 기업을 새 리드로 추천합니다.
+
+1. 최근 7일 동안의 주요사항보고(B)와 거래소공시(I)를 가져옵니다.
+2. 유가증권·코스닥 상장사만 남기고, 아래 회사는 뺍니다.
+   - 소송·회생·감자·거래정지 같은 부정적인 공시를 낸 회사
+   - 이미 파이프라인에 있는 회사 (`(주)`, `주식회사`, 띄어쓰기 무시)
+   - 예전에 추천했던 회사 (매일 새로운 회사가 나오도록)
+3. 사업 확장 신호가 강한 공시부터 고릅니다: 공급계약 > 시설투자 > 유형자산 취득 > 타법인 지분 취득 > 영업양수 > 합병·분할 > 유상증자 > 사채 발행. 같은 신호면 최신 공시 순입니다.
+4. 기업개황(대표자, 업종, 주소, 홈페이지, 전화)을 붙여 저장합니다. 같은 날에는 저장된 5개를 그대로 보여줍니다.
+5. "리드로 추가"하면 회사명·대표자(직책 대표이사)·업종이 채워진 딜이 만들어지고, 최근 메모에 추천 이유, 활동 기록에 근거 공시가 남습니다. 되돌리기도 됩니다.
+
+인증키는 OpenDART에서 회원가입 후 "인증키 신청"으로 무료 발급받습니다 (하루 20,000건까지).
+
+```bash
+set DART_API_KEY=발급받은키
+gradlew.bat bootRun --args="--server.port=8081"
+```
+
+인증키가 없으면 `configured: false`와 안내 메시지를 돌려주고, DART 호출이 실패하면 502를 돌려줍니다.
 
 오류 응답 형식:
 
@@ -114,4 +144,9 @@ src/main/java/com/peackro/platform
     ├── repository/  Spring Data JPA
     ├── service/     DealService, HistoryService(되돌리기), InsightService, 샘플 데이터
     └── web/         DealController, DashboardController
+└── lead/
+    ├── dart/        OpenDART 클라이언트 (공시검색, 기업개황)
+    ├── domain/      LeadRecommendation
+    ├── service/     추천 선정 규칙, 업종 매핑, 아침 미리 만들기 스케줄
+    └── web/         LeadRecommendationController
 ```

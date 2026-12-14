@@ -1,5 +1,6 @@
 package com.peackro.platform.common;
 
+import com.peackro.platform.lead.dart.DartApiException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -26,6 +27,11 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> badRequest(Exception e) {
         String msg = e instanceof IllegalArgumentException ? e.getMessage() : "요청 형식이 올바르지 않습니다.";
         return build(HttpStatus.BAD_REQUEST, msg);
+    }
+
+    @ExceptionHandler(DartApiException.class)
+    public ResponseEntity<ErrorResponse> dart(DartApiException e) {
+        return build(HttpStatus.BAD_GATEWAY, e.getMessage());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
