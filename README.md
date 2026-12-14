@@ -4,7 +4,7 @@
 프론트엔드가 `localStorage`에 저장하던 딜 목록, 단계 이동, 메모, 삭제, 되돌리기를 서버로 옮겼습니다.
 
 - Java 21, Spring Boot 3.5, Spring Data JPA, Bean Validation
-- DB: 기본 H2 인메모리 (시작 시 샘플 딜 18건 자동 등록), `postgres` 프로필로 PostgreSQL
+- DB: 기본 H2 파일 DB `./data/peackro.mv.db` (서버를 꺼도 유지, DB가 비어 있을 때만 샘플 딜 18건 등록), `postgres` 프로필로 PostgreSQL
 - API 문서: Swagger UI `http://localhost:8080/swagger-ui.html`
 
 ## 실행
@@ -22,6 +22,10 @@ PostgreSQL 사용 시:
 ```bash
 SPRING_PROFILES_ACTIVE=postgres DB_URL=jdbc:postgresql://localhost:5432/peackro DB_USERNAME=peackro DB_PASSWORD=secret ./gradlew bootRun
 ```
+
+H2 콘솔: `http://localhost:8080/h2-console`, JDBC URL `jdbc:h2:file:./data/peackro`, 사용자 `sa`, 비밀번호 없음.
+DB 위치를 바꾸려면 환경변수 `H2_DB_PATH`를 지정합니다. 처음 상태로 되돌리려면 서버를 끄고 `data` 폴더를 지우면 됩니다.
+테스트(`./gradlew test`)는 파일 DB를 건드리지 않고 매번 메모리 DB를 씁니다.
 
 ## 설정 (`application.yml`)
 

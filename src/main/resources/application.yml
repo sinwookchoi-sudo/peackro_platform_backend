@@ -2,7 +2,8 @@ spring:
   application:
     name: peackro-platform-backend
   datasource:
-    url: jdbc:h2:mem:peackro;DB_CLOSE_DELAY=-1
+    # 파일 DB: 서버를 꺼도 데이터가 남는다. 기본 위치는 실행한 폴더의 data/peackro.mv.db
+    url: jdbc:h2:file:${H2_DB_PATH:./data/peackro}
     username: sa
     password:
   jpa:
