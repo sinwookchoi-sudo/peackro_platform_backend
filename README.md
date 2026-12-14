@@ -46,10 +46,12 @@ SPRING_PROFILES_ACTIVE=postgres DB_URL=jdbc:postgresql://localhost:5432/peackro 
 | POST | `/api/deals` | 리드 추가 `{co, ct, ti, ind, v, st, ow}` → 201 | `add()` / `AddLeadModal` |
 | PATCH | `/api/deals/{id}/stage` | 단계 이동 `{st}` | `move()` / 드래그 앤 드롭 |
 | POST | `/api/deals/{id}/notes` | 메모 기록 `{t}` | `addNote()` |
+| GET | `/api/deals/follow-ups` | 재연락 필요 딜 `{thresholdDays, count, deals}` (진행 중 + 15일 이상 무연락, 오래된 순) | `FollowUpView`, 헤더 배지 |
+| POST | `/api/deals/{id}/contacted` | 재연락 완료 기록 (연락일 갱신, 활동 기록 `재연락 완료`) | `markContacted()` |
 | DELETE | `/api/deals/{id}` | 딜 삭제 → 204 | `remove()` |
 | POST | `/api/deals/reset` | 샘플 데이터로 초기화 (기록도 비움) | - |
-| GET | `/api/kpis` | 파이프라인·가중 매출·계약·주의 딜 KPI | `Kpis` |
-| GET | `/api/meta` | 단계(이름·확률), 영업 담당, 업종 목록 | `STAGES`, `OWNERS`, `INDUSTRIES` |
+| GET | `/api/kpis` | 파이프라인·가중 매출·계약·주의 딜 KPI, 재연락 필요 건수(`followUpCount`) | `Kpis`, 헤더 배지 |
+| GET | `/api/meta` | 단계(이름·확률), 재연락 기준 일수, 영업 담당, 업종 목록 | `STAGES`, `FOLLOW_UP_DAYS`, `OWNERS`, `INDUSTRIES` |
 | GET | `/api/history` | 되돌리기 기록 `{canUndo, entries}` | `canUndo` |
 | POST | `/api/history/undo` | 마지막 변경 되돌리기 → `{label, canUndo, deals}`, 기록 없으면 409 | `undo()` |
 
@@ -59,6 +61,7 @@ SPRING_PROFILES_ACTIVE=postgres DB_URL=jdbc:postgresql://localhost:5432/peackro 
 - 계약 단계로 이동하면 건강도를 최소 90으로 올림
 - 신규 리드: 건강도 60, 업종이 비면 `기타`, 활동 기록 `리드 등록`
 - 주의 필요 딜: 진행 중이면서 14일 이상 무연락 또는 건강도 45 미만
+- 재연락 필요 딜: 진행 중이면서 15일 이상 무연락. 재연락 완료 시 최근 메모는 유지
 - 되돌리기: 변경 직전 전체 딜 목록을 스냅샷으로 저장 (최대 30개), 복원 시 ID 유지
 
 오류 응답 형식:
@@ -91,6 +94,8 @@ export const api = {
   move: (id: string, st: number): Promise<Deal> => send('PATCH', `/api/deals/${id}/stage`, { st }).then(json),
   addNote: (id: string, t: string): Promise<Deal> => send('POST', `/api/deals/${id}/notes`, { t }).then(json),
   remove: (id: string) => send('DELETE', `/api/deals/${id}`),
+  followUps: (): Promise<{ thresholdDays: number; count: number; deals: Deal[] }> => fetch('/api/deals/follow-ups').then(json),
+  markContacted: (id: string): Promise<Deal> => send('POST', `/api/deals/${id}/contacted`).then(json),
   undo: (): Promise<{ label: string; canUndo: boolean; deals: Deal[] }> => send('POST', '/api/history/undo').then(json),
   history: (): Promise<{ canUndo: boolean }> => fetch('/api/history').then(json),
 };

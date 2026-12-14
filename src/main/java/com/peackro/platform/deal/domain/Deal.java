@@ -104,6 +104,12 @@ public class Deal {
         addLog(today, text);
     }
 
+    /** 재연락 완료. 연락일만 오늘로 갱신하고 활동 기록을 남긴다 (최근 메모는 유지). */
+    public void markContacted(LocalDate today) {
+        this.lastContactDate = today;
+        addLog(today, "재연락 완료");
+    }
+
     public void addLog(LocalDate date, String text) {
         logs.add(new ActivityLog(this, date, text));
     }
@@ -118,6 +124,10 @@ public class Deal {
 
     public boolean isWon() {
         return stage == Stages.WON;
+    }
+
+    public boolean needsFollowUp(LocalDate today) {
+        return isOpen() && daysSinceLastContact(today) >= Stages.FOLLOW_UP_DAYS;
     }
 
     public boolean isRisky(LocalDate today) {

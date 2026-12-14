@@ -16,6 +16,9 @@ public final class Stages {
 
     public static final int WON = ALL.size() - 1;
 
+    /** 재연락 안내 기준: 진행 중이면서 이 일수 이상 무연락. */
+    public static final int FOLLOW_UP_DAYS = 15;
+
     public static final List<String> OWNERS = List.of("김서연", "박준호", "이하늘", "최민재");
 
     private Stages() {}
