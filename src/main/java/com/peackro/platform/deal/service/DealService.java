@@ -71,13 +71,34 @@ public class DealService {
     }
 
     public DealResponse create(CreateDealRequest req) {
-        historyService.record("리드 추가");
+        return create(req, "", "리드 등록", "리드 추가");
+    }
+
+    /**
+     * 리드 추가. 외부 출처(DART 추천 등)에서 들어온 리드는 최근 메모와 첫 활동 기록을 지정할 수 있다.
+     */
+    public DealResponse create(CreateDealRequest req, String memo, String firstLog, String historyLabel) {
+        Stages.validate(req.st());
+        historyService.record(historyLabel);
         LocalDate today = today();
         String industry = req.ind() == null || req.ind().isBlank() ? "기타" : req.ind().trim();
         Deal d = new Deal(newId(), req.co().trim(), req.ct().trim(), req.ti() == null ? "" : req.ti().trim(),
-                industry, req.v(), req.st(), req.ow().trim(), today, 60, "");
-        d.addLog(today, "리드 등록");
+                industry, req.v(), req.st(), req.ow().trim(), today, 60, memo);
+        d.addLog(today, firstLog);
         return DealResponse.from(dealRepository.save(d), today);
+    }
+
+    /** 이미 파이프라인에 있는 회사 이름 (비교용으로 정규화). */
+    @Transactional(readOnly = true)
+    public java.util.Set<String> existingCompanyKeys() {
+        return dealRepository.findAll().stream().map(d -> companyKey(d.getCompany()))
+                .collect(java.util.stream.Collectors.toSet());
+    }
+
+    /** "(주)한빛물류", "주식회사 한빛물류", "한빛 물류" 를 같은 회사로 본다. */
+    public static String companyKey(String name) {
+        return name.replace("주식회사", "").replace("(주)", "").replace("㈜", "").replaceAll("\\s+", "")
+                .toLowerCase(Locale.ROOT);
     }
 
     public DealResponse move(String id, int stage) {
