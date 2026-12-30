@@ -24,12 +24,6 @@ spring:
       connect-timeout: 5s
       read-timeout: 15s
 
-mybatis:
-  mapper-locations: classpath:mapper/**/*.xml
-  configuration:
-    # 결과를 record 생성자 인자 이름(stockCode 등)으로 매핑
-    arg-name-based-constructor-auto-mapping: true
-
 server:
   port: 8080
 
@@ -51,6 +45,11 @@ app:
     token-address: ${SALT_TOKEN_ADDRESS:}
     session-hours: 168
     challenge-minutes: 10
+  trading:
+    datasource:
+      # trading_volume_up 이 있는 SQLite DB (읽기 전용). 비우면 DBeaver 샘플 DB:
+      #   {사용자 폴더}/AppData/Roaming/DBeaverData/workspace6/.metadata/sample-database-sqlite-1/Chinook.db
+      url: ${TRADING_DB_URL:}
   dart:
     # OpenDART 인증키 (https://opendart.fss.or.kr → 인증키 신청). 환경변수 DART_API_KEY 로 넣는다.
     api-key: ${DART_API_KEY:}
