@@ -76,6 +76,33 @@ DB 위치를 바꾸려면 환경변수 `H2_DB_PATH`를 지정합니다. 처음 �
 - 재연락 필요 딜: 진행 중이면서 15일 이상 무연락. 재연락 완료 시 최근 메모는 유지
 - 되돌리기: 변경 직전 전체 딜 목록을 스냅샷으로 저장 (최대 30개), 복원 시 ID 유지
 
+## 거래가 활발한 기업 (MyBatis + SQLite)
+
+| Method | Path | 설명 |
+|---|---|---|
+| GET | `/api/trading/active-companies?minCount=2&from=&to=&limit=100` | `trading_volume_up`에 `minCount`번(기본 2번) 이상 등장한 회사, 많이 등장한 순 → 최근 등장 순 |
+| GET | `/api/trading/columns` | `trading_volume_up`의 실제 컬럼 목록 (매퍼를 맞출 때 확인용) |
+
+응답: `[{stockCode, corpName, appearCount, firstDate, lastDate}]`. 회사는 종목코드로 묶고, 회사명은 가장 최근 기록의 이름입니다.
+
+**DB가 두 개입니다.**
+- 기본 H2 (`data/peackro.mv.db`): 딜, 로그인, 추천 등 이 앱의 데이터 (JPA)
+- 거래 DB, SQLite **읽기 전용**: `trading_volume_up` 조회 (MyBatis). 기본값은 DBeaver 샘플 DB
+  `{사용자 폴더}/AppData/Roaming/DBeaverData/workspace6/.metadata/sample-database-sqlite-1/Chinook.db`.
+  다른 파일을 쓰려면 환경변수 `TRADING_DB_URL=jdbc:sqlite:C:/경로/파일.db`.
+
+SQL은 `src/main/resources/mapper/trading/TradingVolumeMapper.xml` 에 있고 다음 컬럼을 가정합니다.
+실제 컬럼이 다르면(`/api/trading/columns`로 확인) 이 파일만 고치면 됩니다.
+
+| 컬럼 | 뜻 |
+|---|---|
+| `stock_code` | 종목코드 |
+| `corp_name` | 회사명 |
+| `trade_date` | 거래량 급증 기준일 (TEXT `yyyy-MM-dd`) |
+
+거래 DB 파일을 못 열거나 테이블·컬럼이 없으면 503과 함께 경로와 원인을 알려줍니다.
+이때 `/actuator/health`도 `DOWN`이 됩니다 (두 DB를 모두 검사하기 때문).
+
 ## 메타마스크 지갑 로그인
 
 비밀번호 대신 메타마스크 지갑 서명(Sign-In with Ethereum, EIP-4361)으로 로그인합니다. 네트워크는 **Sepolia 테스트넷**입니다.
