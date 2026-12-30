@@ -76,6 +76,22 @@ DB 위치를 바꾸려면 환경변수 `H2_DB_PATH`를 지정합니다. 처음 �
 - 재연락 필요 딜: 진행 중이면서 15일 이상 무연락. 재연락 완료 시 최근 메모는 유지
 - 되돌리기: 변경 직전 전체 딜 목록을 스냅샷으로 저장 (최대 30개), 복원 시 ID 유지
 
+## 거래가 활발한 기업 (MyBatis)
+
+`GET /api/trading/active-companies?minCount=2&from=&to=&limit=100`
+
+`trading_volume_up` 테이블에 `minCount`번(기본 2번) 이상 등장한 회사를 많이 등장한 순, 같으면 최근 등장 순으로 돌려줍니다.
+응답: `[{stockCode, corpName, appearCount, firstDate, lastDate}]`. 회사는 종목코드로 묶고, 회사명은 가장 최근 기록의 이름입니다.
+
+SQL은 `src/main/resources/mapper/TradingVolumeMapper.xml` 에 있습니다. 이 기능은 테이블을 만들지 않고 이미 있는 테이블을 조회하며,
+다음 컬럼을 가정합니다. 실제 컬럼 이름이 다르면 매퍼 XML만 고치면 됩니다.
+
+| 컬럼 | 뜻 |
+|---|---|
+| `stock_code` | 종목코드 |
+| `corp_name` | 회사명 |
+| `trade_date` | 거래량 급증 기준일 (DATE) |
+
 ## 메타마스크 지갑 로그인
 
 비밀번호 대신 메타마스크 지갑 서명(Sign-In with Ethereum, EIP-4361)으로 로그인합니다. 네트워크는 **Sepolia 테스트넷**입니다.

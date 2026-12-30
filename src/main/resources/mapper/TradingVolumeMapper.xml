@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.peackro.platform.trading.TradingVolumeMapper">
+
+    <!--
+      거래가 활발한 기업: trading_volume_up 에 #{minCount}번(기본 2번) 이상 등장한 회사.
+      회사는 종목코드(stock_code)로 묶고, 회사명은 가장 최근 기록의 이름을 쓴다.
+      컬럼 이름이 실제 테이블과 다르면 이 파일만 고치면 된다.
+        stock_code : 종목코드
+        corp_name  : 회사명
+        trade_date : 거래량 급증 기준일 (DATE)
+    -->
+    <select id="findActiveCompanies" resultType="com.peackro.platform.trading.ActiveCompany">
+        SELECT t.stock_code                                AS stockCode,
+               (SELECT r.corp_name
+                  FROM trading_volume_up r
+                 WHERE r.stock_code = t.stock_code
+                 ORDER BY r.trade_date DESC
+                 LIMIT 1)                                  AS corpName,
+               COUNT(*)                                    AS appearCount,
+               MIN(t.trade_date)                           AS firstDate,
+               MAX(t.trade_date)                           AS lastDate
+          FROM trading_volume_up t
+        <where>
+            <if test="from != null">AND t.trade_date &gt;= #{from}</if>
+            <if test="to != null">AND t.trade_date &lt;= #{to}</if>
+        </where>
+         GROUP BY t.stock_code
+        HAVING COUNT(*) &gt;= #{minCount}
+         ORDER BY appearCount DESC, lastDate DESC, t.stock_code
+         LIMIT #{limit}
+    </select>
+
+</mapper>

@@ -24,6 +24,12 @@ spring:
       connect-timeout: 5s
       read-timeout: 15s
 
+mybatis:
+  mapper-locations: classpath:mapper/**/*.xml
+  configuration:
+    # 결과를 record 생성자 인자 이름(stockCode 등)으로 매핑
+    arg-name-based-constructor-auto-mapping: true
+
 server:
   port: 8080
 
